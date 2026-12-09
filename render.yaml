@@ -1,0 +1,32 @@
+# One-click setup on Render (https://render.com): your own copy of the Anvil Quant app,
+# in your own Render account. Anvil Quant never has access to this server or your exchange keys.
+services:
+  - type: web
+    name: anvil-quant-app
+    runtime: docker
+    # Europe on purpose: several exchanges refuse connections from servers in the United States.
+    # (singapore also works; the region can't be changed after the first deploy.)
+    region: frankfurt
+    # Starter (about US$7 a month): the free instance can't keep a disk and goes to sleep, so it can't run the app
+    plan: starter
+    numInstances: 1
+    healthCheckPath: /healthz
+    # updates never install themselves: you choose when (Manual Deploy), ideally with no trade open
+    autoDeployTrigger: "off"
+    envVars:
+      - key: ANVIL_HOSTED
+        value: "1"
+      - key: ANVIL_HOME
+        value: /data
+      - key: PORT
+        value: "10000"
+      - key: ANVIL_SERVER
+        value: https://anvilquant.com
+      - key: ANVIL_UI_PASSWORD # the password for your setup page; find it under Environment after deploying
+        generateValue: true
+      - key: ANVIL_LICENCE_KEY # paste the licence key from your Anvil Quant dashboard
+        sync: false
+    disk: # keeps your settings, encrypted keys and open-trade list across restarts
+      name: anvil-data
+      mountPath: /data
+      sizeGB: 1

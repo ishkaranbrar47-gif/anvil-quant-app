@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anvil Quant app</title>
+<style>
+:root{--bg:#0d0f13;--card:#151820;--line:#252a35;--ink:#eef0f4;--mut:#9aa2b1;--acc:#f5a524;--good:#38c793;--bad:#ff6b6b;--warn:#f5c451}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:16px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(13,15,19,.96);z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem;letter-spacing:-.01em}
+.logo svg{width:28px;height:28px}
+.pill{margin-left:auto;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:.88rem;max-width:60%}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--bad);flex:none}
+.dot.on{background:var(--good);box-shadow:0 0 0 4px rgba(56,199,147,.15)}
+main{max-width:1060px;margin:0 auto;padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+section.wide{grid-column:1/-1}
+h2{margin:0 0 4px;font-size:1.05rem}
+.sub{color:var(--mut);font-size:.88rem;margin:0 0 14px}
+label{display:block;font-size:.85rem;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0f1217;color:var(--ink);font:inherit}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+button{font:inherit;font-weight:700;border-radius:10px;padding:10px 16px;border:1px solid var(--line);background:#1d212b;color:var(--ink);cursor:pointer;transition:transform .12s,filter .12s}
+button:active{transform:scale(.97)}
+button.go{background:var(--acc);border-color:var(--acc);color:#1a1100}
+button[disabled]{opacity:.45;cursor:not-allowed}
+button.danger{background:transparent;border-color:#5a2a2a;color:var(--bad)}
+.toggle{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--ink);font-size:.92rem}
+.toggle input{width:auto}
+.note{font-size:.84rem;color:var(--mut);background:#10131a;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:12px}
+.note b{color:var(--ink)}
+.msg{margin-top:10px;font-size:.88rem;min-height:1.2em}
+.msg.err{color:var(--bad)}.msg.ok{color:var(--good)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{background:#10131a;border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi b{display:block;font-size:1.25rem}
+.kpi span{color:var(--mut);font-size:.8rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600;font-size:.8rem}
+.log{max-height:320px;overflow:auto;font-size:.86rem}
+.log div{padding:6px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+.log time{color:var(--mut);flex:none;font-variant-numeric:tabular-nums}
+.l-trade{color:var(--acc)}.l-error{color:var(--bad)}.l-warn{color:var(--warn)}
+.long{color:var(--good)}.short{color:var(--bad)}
+.hide{display:none}
+@media(max-width:820px){main{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#f5a524"/><path d="M6 12h17c3 0 4.5-1.6 5-3v4.2c0 1.6-1.3 2.8-3 2.8h-4.4c-1 0-1.6.7-1.6 1.6V20h3.2v3.6H9.8V20H13v-2.4c0-.9-.6-1.6-1.6-1.6H10c-2.2 0-3.6-1.6-4-4z" fill="#1a1100"/></svg>Anvil Quant</div>
+  <div class="pill"><span class="dot" id="dot"></span><span id="statusText">Starting…</span></div>
+  <button id="logoutBtn" class="hide" style="padding:6px 12px">Log out</button>
+</header>
+<main>
+  <section class="wide">
+    <div class="kpis">
+      <div class="kpi"><span>Plan</span><b id="kPlan">–</b></div>
+      <div class="kpi"><span>Account balance (USDT)</span><b id="kEq">–</b></div>
+      <div class="kpi"><span>Open trades from the app</span><b id="kPos">0</b></div>
+      <div class="kpi"><span>New trades</span><b id="kPause">On</b></div>
+    </div>
+    <div class="row">
+      <button id="pauseBtn">Pause new trades</button>
+      <button class="danger" id="closeAllBtn">Close all of the app's trades</button>
+      <span class="sub" style="margin:0">Pausing stops new entries; trades already open are still closed when the strategy exits them.</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>1 · Licence</h2>
+    <p class="sub">Copy your key from the Anvil Quant dashboard. One key runs on one computer at a time.</p>
+    <label for="lic">Licence key</label>
+    <input id="lic" placeholder="AQ-XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" spellcheck="false">
+    <details style="margin-top:10px"><summary class="sub" style="cursor:pointer;margin:0">Server address</summary>
+      <label for="srv">Server</label><input id="srv"></details>
+    <div class="row"><button class="go" id="saveLic">Save licence</button></div>
+    <div class="msg" id="licMsg"></div>
+  </section>
+
+  <section>
+    <h2>2 · Exchange</h2>
+    <p class="sub"><span data-where="Your keys are encrypted and stay on this cloud server, in your own cloud account.">Your keys are encrypted and stay on this computer.</span> Anvil Quant never sees them.</p>
+    <div class="toggle"><input type="checkbox" id="paper"><label for="paper" style="margin:0;color:var(--ink)">Practice mode (pretend money, real prices)</label></div>
+    <div id="liveFields">
+      <label for="exId">Platform you'll trade on</label>
+      <select id="exId"></select>
+      <div class="note hide" id="hyroNote" style="border-color:#5a2a2a;color:var(--bad)"><b style="color:var(--bad)">Anvil Quant does not work with HyroTrader.</b> Connect your own exchange account instead.</div>
+      <label for="apiKey">API key</label><input id="apiKey" autocomplete="off" spellcheck="false">
+      <label for="secret">API secret</label><input id="secret" type="password" autocomplete="off">
+      <div id="passWrap"><label for="pass">API passphrase</label><input id="pass" type="password" autocomplete="off"></div>
+      <div class="toggle"><input type="checkbox" id="testnet"><label for="testnet" style="margin:0;color:var(--ink)">Use the exchange's test network</label></div>
+      <div class="note"><b>Make a key with futures trading only, withdrawals OFF.</b> <a href="https://anvilquant.com/connect.html" target="_blank" rel="noopener" id="guideLink">How to make the key on this exchange</a> (step by step, about 5 minutes).<br>This app's internet address: <b id="myIp">checking…</b> <button type="button" id="copyIp" style="padding:2px 8px;font-size:.8rem">Copy</button><br><span style="color:var(--mut)">Add it to the key's IP list (the exchange may call it "IP whitelist" or "trusted IPs"). Binance needs it to allow trading; on other exchanges it stops the key expiring. If your internet address changes, update it on the key.</span></div>
+    </div>
+    <div class="toggle" style="align-items:flex-start"><input type="checkbox" id="confirmPf" style="margin-top:4px"><label for="confirmPf" style="margin:0;color:var(--ink)" id="confirmTxt">I confirm the platform above is where I'll use Anvil Quant, on my own account, and not on any HyroTrader account (challenge, trial or funded).</label></div>
+    <p class="sub" id="pfState" style="margin:8px 0 0"></p>
+    <div class="row"><button class="go" id="saveEx">Confirm and save</button><button id="forgetEx">Delete keys</button></div>
+    <div class="msg" id="exMsg"></div>
+  </section>
+
+  <section class="wide">
+    <h2>3 · How much it trades</h2>
+    <p class="sub">Nothing to set. Every Anvil Quant app trades the same way, so your results follow the strategy's.</p>
+    <div class="grid2" style="gap:14px">
+      <div class="kpi"><span>Most of your balance the app trades with</span><b>up to <span id="fundPct">25</span>%</b></div>
+      <div class="kpi"><span>Leverage</span><b>up to <span id="maxLev">14</span>x</b></div>
+      <div class="kpi"><span>Loss guard: most it can lose in a day</span><b><span id="gDay">15</span>%</b><small id="gDayNow" style="color:var(--mut)"></small></div>
+      <div class="kpi"><span>Loss guard: most it can lose overall</span><b><span id="gMax">25</span>%</b><small id="gMaxNow" style="color:var(--mut)"></small></div>
+    </div>
+    <div class="note hide" id="gNote" style="border-color:#e5484d"></div>
+    <div class="note">The strategy decides each trade's size and leverage inside these limits, and every trade gets the strategy's protective stop on the exchange. Gains and losses grow in step with the money in this exchange account: <b>to risk less, keep less money in the account the app trades.</b> If the exchange won't set a trade's leverage, or keeps a higher one, the app places no order and says why below. The loss guard sizes new trades to stay inside today's limit, closes every trade the app opened if today's loss reaches most of the 15% (nothing new until 00:00 UTC), and stops trading if the overall loss reaches most of the 25%, until you switch new trades back on. It counts only the app's own trades, so deposits and withdrawals don't affect it. <b>Not for prop-firm accounts</b>, including HyroTrader: these limits are far above a prop firm's.</div>
+  </section>
+
+  <section class="wide">
+    <h2>Open trades</h2>
+    <table><thead><tr><th>Coin</th><th>Side</th><th>Size</th><th>Entry</th><th>Leverage</th><th>Stop</th><th>Opened</th></tr></thead><tbody id="posBody"></tbody></table>
+    <p class="sub" id="noPos" style="margin-top:10px">No open trades from the app.</p>
+  </section>
+
+  <section class="wide">
+    <h2>Activity</h2>
+    <div class="log" id="log"></div>
+    <p class="sub" style="margin-top:12px">Trading carries a high risk of loss. <span data-where="This server keeps running after you close this page; if it stops, open trades stay on the exchange and are caught up when it starts again.">Leave this window running; if it stops, open trades stay on the exchange and are caught up when it starts again.</span> Version __VERSION__.</p>
+  </section>
+</main>
+<script>
+const T="__UI_TOKEN__";
+document.getElementById("logoutBtn").onclick=async()=>{await fetch("/logout",{method:"POST"});location.href="/login";};
+const $=id=>document.getElementById(id);
+async function call(path,body){
+  const r=await fetch(path,{method:body?"POST":"GET",headers:{"X-Anvil-UI":T,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401){location.href="/login";throw new Error("Log in again.");}
+  if(!r.ok)throw new Error(d.error||("Error "+r.status));
+  return d;
+}
+function msg(id,text,ok){const m=$(id);m.textContent=text;m.className="msg "+(ok?"ok":"err");}
+let S=null,filled=false;
+function fmt(n,d=2){return n==null?"–":Number(n).toLocaleString(undefined,{maximumFractionDigits:d})}
+function render(s){
+  S=s;
+  $("dot").className="dot"+(s.connected?" on":"");
+  $("statusText").textContent=s.status;
+  if(s.hosted){$("logoutBtn").classList.remove("hide");document.querySelectorAll("[data-where]").forEach(e=>e.textContent=e.dataset.where);}
+  $("kPlan").textContent=s.plan?(s.plan.tier_name+(s.plan.practice_only?" (practice only)":"")+(s.plan.share_rate?" ("+Math.round(s.plan.share_rate*100)+"% of new profit)":"")):"–";
+  $("kEq").textContent=s.equity==null?"–":fmt(s.equity);
+  $("kPos").textContent=s.positions.length;
+  $("kPause").textContent=s.paused?"Paused":(s.no_new_trades?"Fee balance low":"On");
+  $("pauseBtn").textContent=s.paused?"Switch new trades back on":"Pause new trades";
+  if(!filled){
+    filled=true;
+    $("srv").value=s.server;
+    if(s.licence_set)$("lic").placeholder="Saved key ending "+s.licence_hint;
+    const sel=$("exId");sel.innerHTML='<option value="">Choose…</option>'+Object.entries(s.exchanges).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join("")+'<option value="hyrotrader">HyroTrader (not supported)</option>';
+    sel.value=s.exchange.id||"";
+    $("paper").checked=s.exchange.paper;$("testnet").checked=s.exchange.testnet;
+    if(s.exchange.has_keys)$("apiKey").placeholder="Saved (leave empty to keep)";
+    $("fundPct").textContent=s.sizing.fund_pct;$("maxLev").textContent=s.sizing.max_leverage;
+    toggleLive();
+  }
+  toggleLive();
+  $("myIp").textContent=s.public_ip||"not found yet";
+  const gl=$("guideLink");if(gl)gl.href=(s.server||"https://anvilquant.com").replace(/\/$/,"")+"/connect.html"+($("exId").value?"#"+$("exId").value:"");
+  const g=s.guard||{};
+  if(g.daily_limit_pct){$("gDay").textContent=g.daily_limit_pct;$("gMax").textContent=g.max_loss_pct;}
+  $("gDayNow").textContent=g.daily_limit!=null?" today: "+fmt(g.today_loss)+" of "+fmt(g.daily_limit):"";
+  $("gMaxNow").textContent=g.max_loss!=null?" so far: "+fmt(g.total_loss)+" of "+fmt(g.max_loss):"";
+  const gn=$("gNote");
+  gn.textContent=g.stopped?"The overall loss limit was reached, so the app closed its trades and stopped. Switch new trades back on to start again with a new 25% allowance.":(g.halted_today?"Today's loss limit was reached, so the app closed its trades. New trades start again at 00:00 UTC.":"");
+  gn.classList.toggle("hide",!(g.stopped||g.halted_today));
+  if(g.stopped)$("kPause").textContent="Stopped (loss limit)";else if(g.halted_today&&!s.paused)$("kPause").textContent="Off until 00:00 UTC";
+  if(g.stopped)$("pauseBtn").textContent="Switch new trades back on";
+  const pb=$("posBody");
+  pb.innerHTML=s.positions.map(p=>`<tr><td>${p.symbol}</td><td class="${p.side}">${p.side}</td><td>${fmt(p.qty,6)}</td><td>${fmt(p.entry,6)}</td><td>${p.lev}x</td><td>${p.stop_price?fmt(p.stop_price,6):"–"}</td><td>${new Date(p.opened*1000).toLocaleString()}</td></tr>`).join("");
+  $("noPos").classList.toggle("hide",s.positions.length>0);
+  $("log").innerHTML=s.log.map(l=>`<div class="l-${l.level}"><time>${new Date(l.t*1000).toLocaleTimeString()}</time><span></span></div>`).join("");
+  [...$("log").querySelectorAll("span")].forEach((el,i)=>el.textContent=s.log[i].text);
+}
+function toggleLive(){
+  const hyro=!$("paper").checked&&$("exId").value==="hyrotrader";
+  $("hyroNote").classList.toggle("hide",!hyro);$("saveEx").disabled=hyro;$("confirmPf").disabled=hyro;
+  if(S){const pf=S.exchange.confirmed_platform;$("pfState").textContent=pf?("Confirmed: "+(pf==="practice"?"practice mode":(S.exchanges[pf]?S.exchanges[pf].name:pf))+" on "+new Date(S.exchange.platform_confirmed_at*1000).toLocaleDateString()):"Not confirmed yet: the app won't connect until you confirm.";}
+  const ex=$("exId").value&&S&&S.exchanges[$("exId").value];
+  $("confirmTxt").textContent=$("paper").checked
+    ?"I confirm I'm using practice mode, and that I won't use Anvil Quant on any HyroTrader account (challenge, trial or funded)."
+    :"I confirm I'll use Anvil Quant on my own "+(ex?ex.name.replace(/ \(.*\)$/,""):"exchange")+" account, and not on any HyroTrader account (challenge, trial or funded).";
+  $("liveFields").classList.toggle("hide",$("paper").checked);
+  $("passWrap").classList.toggle("hide",!(ex&&ex.passphrase));
+}
+$("paper").onchange=toggleLive;$("exId").onchange=toggleLive;
+async function refresh(){try{render(await call("/api/status"))}catch(e){$("statusText").textContent="App not responding"}}
+$("saveLic").onclick=async()=>{try{await call("/api/licence",{key:$("lic").value,server:$("srv").value});msg("licMsg","Saved. Connecting…",1);$("lic").value=""}catch(e){msg("licMsg",e.message)}};
+$("saveEx").onclick=async()=>{msg("exMsg","Checking with the exchange…",1);try{await call("/api/exchange",{paper:$("paper").checked,confirm:$("confirmPf").checked,id:$("exId").value,apiKey:$("apiKey").value,secret:$("secret").value,password:$("pass").value,testnet:$("testnet").checked});$("apiKey").value=$("secret").value=$("pass").value="";msg("exMsg","Platform confirmed and saved.",1);$("confirmPf").checked=false;filled=false}catch(e){msg("exMsg",e.message)}};
+$("forgetEx").onclick=async()=>{if(!confirm("Delete the exchange keys from this computer?"))return;try{await call("/api/exchange/forget",{});msg("exMsg","Keys deleted.",1);filled=false}catch(e){msg("exMsg",e.message)}};
+$("pauseBtn").onclick=async()=>{await call("/api/pause",{paused:(S.guard&&S.guard.stopped)?false:!S.paused});refresh()};
+$("closeAllBtn").onclick=async()=>{if(!confirm("Close every trade the app opened, at market price, now?"))return;$("closeAllBtn").disabled=true;try{await call("/api/close-all",{})}finally{$("closeAllBtn").disabled=false;refresh()}};
+$("copyIp").onclick=()=>{try{navigator.clipboard.writeText($("myIp").textContent)}catch(e){}};
+refresh();setInterval(refresh,3000);
+</script>
+</body>
+</html>
